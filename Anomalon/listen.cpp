@@ -576,7 +576,12 @@ listen(
               const auto result = s1.compare( 0, s1.size(), s2, 0, s1.size() );
               if ( 0 == result ) {}
               else {
-                BOOST_LOG_TRIVIAL(error) << "listen (1) " << ec.code() << ": " << ec.what();
+                BOOST_LOG_TRIVIAL(error)
+                  << "listen (1),"
+                  << "'" << ec.code().value() << "',"
+                  << "'" << ec.code().category().name() << "',"
+                  << "'" << ec.code() << "',"
+                  << "'" << ec.what() << "'";
               }
             }
             catch( std::exception& e ) {
@@ -588,3 +593,6 @@ listen(
     );
   }
 }
+
+// listen (1) asio.misc:2:
+// End of file [asio.misc:2 at /usr/local/include/boost-1_92/boost/asio/detail/reactive_socket_recv_op.hpp:154:5 in function 'static void boost::asio::detail::reactive_socket_recv_op<MutableBufferSequence, Handler, IoExecutor>::do_complete(void*, boost::asio::detail::operation*, const boost::system::error_code&, std::size_t)'
