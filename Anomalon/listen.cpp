@@ -74,7 +74,6 @@ struct state_t {
 template<class Body, class Allocator>
 response_t bad_request( http::request<Body, http::basic_fields<Allocator>>& request, beast::string_view why, state_t& state ) {
   response_t response{ http::status::bad_request, request.version() };
-  //response.set(http::field::server, BOOST_BEAST_VERSION_STRING);
   //response.set(http::field::content_type, "text/html");
   response.keep_alive( request.keep_alive() );
   //response.body() = std::string(why);
@@ -87,7 +86,6 @@ response_t bad_request( http::request<Body, http::basic_fields<Allocator>>& requ
 template<class Body, class Allocator>
 response_t not_found( http::request<Body, http::basic_fields<Allocator>>& request, beast::string_view target, state_t& state ) {
   response_t response{ http::status::not_found, request.version() };
-  //response.set(http::field::server, BOOST_BEAST_VERSION_STRING);
   //response.set(http::field::content_type, "text/html");
   response.keep_alive( request.keep_alive() );
   //response.body() = "The resource '" + std::string(target) + "' was not found.";
@@ -100,7 +98,6 @@ response_t not_found( http::request<Body, http::basic_fields<Allocator>>& reques
 template<class Body, class Allocator>
 response_t server_error( http::request<Body, http::basic_fields<Allocator>>& request, beast::string_view what, state_t& state ) {
   response_t response{ http::status::internal_server_error, request.version() };
-  //response.set(http::field::server, BOOST_BEAST_VERSION_STRING);
   //response.set(http::field::content_type, "text/html");
   response.keep_alive( request.keep_alive() );
   //response.body() = "An error occurred: '" + std::string(what) + "'";
@@ -265,7 +262,6 @@ handle_request(
         if ( 0 == request.target().compare( "/robots.txt" ) ) {
           response_t response{ http::status::ok, request.version() };
           response.set( http::field::content_type, mt_entry.name );
-          //response.set(http::field::server, BOOST_BEAST_VERSION_STRING);
           response.keep_alive( request.keep_alive() );
           resource_robots_txt( response );
           //response.prepare_payload();
@@ -295,7 +291,6 @@ handle_request(
             std::make_tuple( http::status::ok, request.version() )
           };
           method_get( response );
-          //response.set( http::field::server, BOOST_BEAST_VERSION_STRING );
           response.set( http::field::content_type, mt_entry.name );
           response.content_length( size );
           response.keep_alive( request.keep_alive() );
@@ -306,7 +301,6 @@ handle_request(
         {
           response_t response{ http::status::ok, request.version() };
           method_post( response );
-          //response.set( http::field::server, BOOST_BEAST_VERSION_STRING );
           response.set( http::field::content_type, mt_entry.name );
           //response.content_length( size );
           response.keep_alive( request.keep_alive() );
@@ -319,7 +313,6 @@ handle_request(
           // Respond to HEAD request with empty body
           http::response<http::empty_body> response{ http::status::ok, request.version() };
           method_head( response );
-          //response.set( http::field::server, BOOST_BEAST_VERSION_STRING );
           response.set( http::field::content_type, mt_entry.name );
           response.content_length( size );
           response.keep_alive( request.keep_alive() );
@@ -355,10 +348,6 @@ run_websocket_session(
   ws.set_option(
     websocket::stream_base::decorator(
       [](websocket::response_type& response) {
-        //res.set(
-        //  http::field::server,
-        //  std::string(BOOST_BEAST_VERSION_STRING) +
-        //      " advanced-server-flex");
         response_websocket( response );
       }
     )
