@@ -166,7 +166,7 @@ handle_request(
     return bad_request( request, message, state );
   }
 
-  // todo: make thread safe
+  // todo: make thread safe or make thread local
   {
     mapRequest_t::iterator iterRequest = mapRequest.find( path_raw );
     if ( mapRequest.end() == iterRequest ) {
@@ -577,11 +577,11 @@ listen(
               if ( 0 == result ) {}
               else {
                 switch ( ec.code().value() ) {
-                  case 2:
+                  case 2:   // listen (1),'2','asio.misc','asio.misc:2','End of file
                   case 104:
                     BOOST_LOG_TRIVIAL(error)
                       << "listen (1),"
-                      << "'" << ec.code().value() << "'," // listen (1),'2','asio.misc','asio.misc:2','End of file
+                      << "'" << ec.code().value() << "',"
                       << "'" << ec.code().category().name() << "',"
                       << "'" << ec.code().message() << "'"
                       ;
