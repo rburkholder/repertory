@@ -72,7 +72,7 @@ sol::state& sol_lua_t::operator()() {
   return m_sol;
 }
 
-void sol_lua_t::LoadCustomCode( fLoadCustomCode_t&& f ) {
+void sol_lua_t::SetCustomCodeLoader( fLoadCustomCode_t&& f ) {
   fLoadCustomCode = std::move( f );
 }
 

@@ -62,7 +62,7 @@ namespace {
 }
 
 void LoadCustomCode( fLoadCustomCode_t&& f ) {
-  sol_lua.LoadCustomCode(
+  sol_lua.SetCustomCodeLoader(
     [f_=std::move(f)](sol::state& ss){
 
       ss.set_function(

@@ -35,7 +35,7 @@ public:
 
   // loads custom code per thread instance
   using fLoadCustomCode_t = std::function<void(sol::state&)>;
-  static void LoadCustomCode( fLoadCustomCode_t&& );
+  static void SetCustomCodeLoader( fLoadCustomCode_t&& );
 
 protected:
 private:
