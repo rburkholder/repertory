@@ -34,8 +34,8 @@ popd
 ## build this library
 git clone https://github.com/rburkholder/repertory
 pushd repertory
-mkdir build
-cd build
+mkdir release
+cd release
 cmake \
 -D CMAKE_BUILD_TYPE=Release \
 -D OU_USE_STATIC_LIB=ON \
