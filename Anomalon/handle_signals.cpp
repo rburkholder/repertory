@@ -2,11 +2,11 @@
 
 #include "handle_signals.hpp"
 
-net::awaitable<void, executor_type>
+asio::awaitable<void, executor_type>
 handle_signals( task_group& task_group ) {
 
-  auto executor   = co_await net::this_coro::executor;
-  auto signal_set = net::signal_set{ executor, SIGINT, SIGTERM };
+  auto executor   = co_await asio::this_coro::executor;
+  auto signal_set = asio::signal_set{ executor, SIGINT, SIGTERM };
 
   auto signal = co_await signal_set.async_wait();
 
@@ -14,15 +14,15 @@ handle_signals( task_group& task_group ) {
     case SIGINT:
       {
         BOOST_LOG_TRIVIAL(info) << "Gracefully cancelling child tasks...\n";
-        task_group.emit( net::cancellation_type::total );
+        task_group.emit( asio::cancellation_type::total );
 
         // Wait a limited time for child tasks to gracefully cancell
         auto [ec] = co_await task_group.async_wait(
-          net::as_tuple(net::cancel_after(std::chrono::seconds{ 10 })));
+          asio::as_tuple( asio::cancel_after( std::chrono::seconds{ 10 } ) ) );
 
-        if(ec == net::error::operation_aborted) { // Timeout occurred
+        if( ec == asio::error::operation_aborted ) { // Timeout occurred
           BOOST_LOG_TRIVIAL(info) << "Sending a terminal cancellation signal...\n";
-          task_group.emit( net::cancellation_type::terminal );
+          task_group.emit( asio::cancellation_type::terminal );
           co_await task_group.async_wait();
         }
 
@@ -31,11 +31,8 @@ handle_signals( task_group& task_group ) {
       break;
     default: // SIGTERM
       {
-        net::query(
-          executor.get_inner_executor(),
-          net::execution::context).stop();
+        net::query( executor.get_inner_executor(), asio::execution::context ).stop();
       }
       break;
   }
 }
-
