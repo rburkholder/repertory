@@ -8,7 +8,7 @@ handle_signals( task_group& task_group ) {
   auto executor   = co_await asio::this_coro::executor;
   auto signal_set = asio::signal_set{ executor, SIGINT, SIGTERM };
 
-  auto signal = co_await signal_set.async_wait();
+  auto signal     = co_await signal_set.async_wait();
 
   switch ( signal ) {
     case SIGINT:
@@ -31,7 +31,7 @@ handle_signals( task_group& task_group ) {
       break;
     default: // SIGTERM
       {
-        net::query( executor.get_inner_executor(), asio::execution::context ).stop();
+        asio::query( executor.get_inner_executor(), asio::execution::context ).stop();
       }
       break;
   }
