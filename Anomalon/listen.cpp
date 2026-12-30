@@ -18,7 +18,7 @@ namespace beast     = boost::beast;
 namespace http      = beast::http;
 namespace websocket = beast::websocket;
 
-using acceptor_type = typename net::ip::tcp::acceptor::rebind_executor<executor_type>::other;
+using acceptor_type = typename asio::ip::tcp::acceptor::rebind_executor<executor_type>::other;
 using stream_type   = typename beast::tcp_stream::rebind_executor<executor_type>::other;
 
 // Append an HTTP rel-path to a local filesystem path.
@@ -61,10 +61,10 @@ struct state_t {
 
   bool bSsl;
   const char* ssl_name;
-  net::ip::tcp::endpoint endpoint;
+  asio::ip::tcp::endpoint endpoint;
   const std::string& sContentDirectory;
 
-  state_t( const std::string& sContentDirectory_, net::ip::tcp::endpoint endpoint_ )
+  state_t( const std::string& sContentDirectory_, asio::ip::tcp::endpoint endpoint_ )
   : bSsl( true ), ssl_name( nullptr )
   , sContentDirectory( sContentDirectory_ ), endpoint( endpoint_ )
   {}
@@ -329,7 +329,7 @@ handle_request(
 }
 
 template<typename Stream>
-net::awaitable<void, executor_type>
+asio::awaitable<void, executor_type>
 run_websocket_session(
   Stream& stream,
   beast::flat_buffer& buffer,
@@ -337,7 +337,7 @@ run_websocket_session(
 )
 {
 
-  auto cs = co_await net::this_coro::cancellation_state;
+  auto cs = co_await asio::this_coro::cancellation_state;
   auto ws = websocket::stream<Stream&>{ stream };
 
   // Set suggested timeout settings for the websocket
@@ -358,7 +358,7 @@ run_websocket_session(
 
   while ( !cs.cancelled() ) {
     // Read a message
-    auto [ec, _] = co_await ws.async_read(buffer, net::as_tuple);
+    auto [ec, _] = co_await ws.async_read(buffer, asio::as_tuple);
 
     if( ( ec == websocket::error::closed ) || ( ec == ssl::error::stream_truncated ) )
       co_return;
@@ -376,14 +376,14 @@ run_websocket_session(
 
   // A cancellation has been requested, gracefully close the session.
   auto [ec] = co_await ws.async_close(
-    websocket::close_code::service_restart, net::as_tuple);
+    websocket::close_code::service_restart, asio::as_tuple);
 
   if( ec && ( ec != ssl::error::stream_truncated ) )
     throw boost::system::system_error{ ec };
 }
 
 template<typename Stream>
-net::awaitable<void, executor_type>
+asio::awaitable<void, executor_type>
 run_session(
   Stream& stream,
   beast::flat_buffer& buffer,
@@ -391,7 +391,7 @@ run_session(
 )
 {
 
-  auto cs = co_await net::this_coro::cancellation_state;
+  auto cs = co_await asio::this_coro::cancellation_state;
 
   while ( !cs.cancelled() ) {
 
@@ -399,7 +399,7 @@ run_session(
     parser.body_limit( 10000 );
 
     auto [ec, _] =
-      co_await http::async_read( stream, buffer, parser, net::as_tuple );
+      co_await http::async_read( stream, buffer, parser, asio::as_tuple );
 
     if ( http::error::end_of_stream == ec )
       co_return;
@@ -458,7 +458,7 @@ run_session(
   }
 }
 
-net::awaitable<void, executor_type>
+asio::awaitable<void, executor_type>
 detect_session(
   stream_type stream,
   ssl::context& ctx,
@@ -471,14 +471,14 @@ detect_session(
   // Allow total cancellation to change the cancellation state of this
   // coroutine, but only allow terminal cancellation to propagate to async
   // operations. This setting will be inherited by all child coroutines.
-  co_await net::this_coro::reset_cancellation_state(
-    net::enable_total_cancellation(), net::enable_terminal_cancellation()
+  co_await asio::this_coro::reset_cancellation_state(
+    asio::enable_total_cancellation(), asio::enable_terminal_cancellation()
   );
 
   // We want to be able to continue performing new async operations, such as
   // cleanups, even after the coroutine is cancelled. This setting will be
   // inherited by all child coroutines.
-  co_await net::this_coro::throw_if_cancelled( false );
+  co_await asio::this_coro::throw_if_cancelled( false );
 
   stream.expires_after( std::chrono::seconds( 30 ) );
 
@@ -511,7 +511,7 @@ detect_session(
       co_return;
 
     // Gracefully close the stream
-    auto [ec] = co_await ssl_stream.async_shutdown(net::as_tuple);
+    auto [ec] = co_await ssl_stream.async_shutdown(asio::as_tuple);
     if( ec && ( ec != ssl::error::stream_truncated ) ) {
       throw boost::system::system_error{ ec };
     }
@@ -526,42 +526,42 @@ detect_session(
     if( !stream.socket().is_open() )
       co_return;
 
-    stream.socket().shutdown( net::ip::tcp::socket::shutdown_send );
+    stream.socket().shutdown( asio::ip::tcp::socket::shutdown_send );
   }
 }
 
-net::awaitable<void, executor_type>
+asio::awaitable<void, executor_type>
 listen(
   task_group& task_group,
   ssl::context& ctx,
-  net::ip::tcp::endpoint endpoint,
+  asio::ip::tcp::endpoint endpoint,
   const std::string& sContentDirectory
 )
 {
   // BOOST_LOG_TRIVIAL(info) << "starting listen" << std::endl; // only a 1 count
 
-  auto cs       = co_await net::this_coro::cancellation_state;
-  auto executor = co_await net::this_coro::executor;
+  auto cs       = co_await asio::this_coro::cancellation_state;
+  auto executor = co_await asio::this_coro::executor;
   auto acceptor = acceptor_type{ executor, endpoint };
 
   // Allow total cancellation to propagate to async operations.
-  co_await net::this_coro::reset_cancellation_state(
-    net::enable_total_cancellation()
+  co_await asio::this_coro::reset_cancellation_state(
+    asio::enable_total_cancellation()
   );
 
   while( !cs.cancelled() ) {
 
-    auto socket_executor = net::make_strand( executor.get_inner_executor() );
+    auto socket_executor = asio::make_strand( executor.get_inner_executor() );
     auto [ ec, socket ] =
-      co_await acceptor.async_accept( socket_executor, net::as_tuple );
+      co_await acceptor.async_accept( socket_executor, asio::as_tuple );
 
-    if( ec == net::error::operation_aborted )
+    if( ec == asio::error::operation_aborted )
       co_return;
 
     if( ec )
       throw boost::system::system_error{ ec };
 
-    net::co_spawn(
+    asio::co_spawn(
       std::move( socket_executor ),
       detect_session( stream_type{ std::move( socket ) }, ctx, sContentDirectory ),
       task_group.adapt(
