@@ -542,12 +542,13 @@ listen(
 
   auto cs       = co_await asio::this_coro::cancellation_state;
   auto executor = co_await asio::this_coro::executor;
-  auto acceptor = acceptor_type{ executor, endpoint };
 
   // Allow total cancellation to propagate to async operations.
   co_await asio::this_coro::reset_cancellation_state(
     asio::enable_total_cancellation()
   );
+
+  auto acceptor = acceptor_type{ executor, endpoint };
 
   while( !cs.cancelled() ) {
 
